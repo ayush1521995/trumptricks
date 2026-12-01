@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trump Tricks</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#07140f;--felt:#0f3a29;--ink:#f4efe0;--mut:#8fa99a;--gold:#d9b660;--gold2:#a98a3a;--red:#c8372d;--line:#ffffff14;--glass:#ffffff0a;--serif:'Cormorant Garamond',Georgia,serif;--sans:Inter,system-ui,sans-serif}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0,#10281d 0,var(--bg) 60%) fixed;color:var(--ink);font:15px/1.45 var(--sans);min-height:100vh}
+#app{max-width:640px;margin:0 auto;padding:16px 14px 28px}
+h1{font:700 30px var(--serif);letter-spacing:.2em;text-transform:uppercase;margin:6px 0 0;color:var(--gold);text-align:center}
+.sub{color:var(--mut);font-size:13px;text-align:center;margin:4px 0 18px}
+input,button{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);padding:12px 14px;outline:0}
+input:focus{border-color:var(--gold2)}
+button{cursor:pointer;background:linear-gradient(180deg,#e6c875,var(--gold2));color:#1a1405;border:0;font-weight:600;letter-spacing:.03em;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+button.ghost{background:var(--glass);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+.row{display:flex;gap:8px;margin:10px 0}.row input{flex:1;min-width:0}
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px;backdrop-filter:blur(6px)}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.seat{padding:14px;min-height:92px;animation:rise .5s both}
+.seat small{display:block;color:var(--mut);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+.seat.me{border-color:var(--gold2)}
+.tabs{display:flex;gap:6px;justify-content:center;margin:10px 0 14px}
+.tabs button{padding:8px 20px;border-radius:99px;background:var(--glass);color:var(--mut);border:1px solid var(--line)}
+.tabs button.on{background:var(--gold);color:#1a1405}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.badge{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);letter-spacing:.1em;text-transform:uppercase}
+.trump{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:#f7f2e4;color:#161616;border:2px solid var(--gold);box-shadow:0 0 18px #d9b66055;animation:pop .6s both}
+.trump.red{color:var(--red)}
+.board{position:relative;border-radius:26px;padding:12px;background:radial-gradient(ellipse at 50% 45%,#1a5a40 0,var(--felt) 55%,#08241a 100%);border:1px solid #ffffff1c;box-shadow:inset 0 0 60px #0009,0 18px 40px #0007}
+.pl{display:flex;justify-content:center}
+.chip{padding:6px 14px;border-radius:99px;font-size:12px;color:var(--mut);background:#0006;border:1px solid var(--line);text-align:center;max-width:100%}
+.chip b{color:var(--ink);font-weight:600;margin-right:4px}
+.chip.turn{border-color:var(--gold);color:var(--gold);animation:glow 1.4s infinite}
+.mid{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px}
+.mid .pl{writing-mode:vertical-rl;transform:rotate(180deg)}.mid .pl:last-child{transform:none}
+.table{position:relative;height:260px}
+.tc{position:absolute;animation:fly .5s cubic-bezier(.2,.9,.3,1) both}
+.tc.p0{left:calc(50% - 32px);top:160px;--fx:0px;--fy:220px}
+.tc.p1{left:calc(50% - 108px);top:80px;--fx:-200px;--fy:0px}
+.tc.p2{left:calc(50% - 32px);top:0;--fx:0px;--fy:-200px}
+.tc.p3{left:calc(50% + 44px);top:80px;--fx:200px;--fy:0px}
+.card{position:relative;width:64px;height:90px;border-radius:9px;background:linear-gradient(160deg,#fffdf6,#ece4cf);color:#17171a;box-shadow:0 6px 14px #0008,inset 0 0 0 1px #0002;font-family:var(--serif);user-select:none;transition:transform .18s,box-shadow .18s}
+.card i{position:absolute;top:5px;left:7px;font:700 20px/1 var(--serif);font-style:normal}
+.card b{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;padding-top:12px;font-weight:400}
+.card.red{color:var(--red)}
+.card.win{box-shadow:0 0 0 2px var(--gold),0 0 26px #d9b660aa;animation:pulse 1s 2}
+.hand{display:flex;flex-wrap:wrap;gap:8px 6px;justify-content:center;margin:20px 0 8px}
+.hand .card{cursor:pointer;width:clamp(48px,13.4vw,64px);height:clamp(68px,19vw,90px)}
+.hand .card.ok:hover{transform:translateY(-10px);box-shadow:0 14px 22px #000a}
+.hand .card.no{filter:brightness(.55) saturate(.6);cursor:not-allowed}
+.hand .card.deal{animation:dealin .55s cubic-bezier(.2,.9,.3,1) both}
+.msg{text-align:center;margin:12px 0 0;min-height:24px;font:500 19px var(--serif);color:var(--gold)}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.team{text-align:center}.team .n{font:700 38px var(--serif);color:var(--gold);line-height:1}.team small{color:var(--mut);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+.team.mine{border-color:var(--gold2)}
+.over{text-align:center;margin-top:14px;border-color:var(--gold);animation:pop .6s both}
+.over h2{font:700 30px var(--serif);color:var(--gold);margin:0 0 8px}
+.big{font:700 54px var(--serif);color:var(--gold);line-height:1;text-align:center}
+.cap{color:var(--mut);font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-align:center}
+.bar{height:8px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:10px 0 4px;display:flex}
+.bar span{background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .8s}
+.bar span+span{background:#5aa88a}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mut);font-weight:500;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:right;padding:6px 4px}
+td{text-align:right;padding:9px 4px;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td:first-child b{font-weight:600}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.g2 .team .n{font-size:30px}
+@keyframes fly{from{transform:translate(var(--fx),var(--fy)) scale(1.15) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes dealin{from{transform:translateY(-120px) rotate(-20deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes glow{50%{box-shadow:0 0 16px #d9b66088}}
+@keyframes pulse{50%{box-shadow:0 0 0 3px var(--gold),0 0 40px #d9b660}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app">Loading…</div>
+<script>
+const SU={S:'♠',H:'♥',D:'♦',C:'♣'},RN={11:'J',12:'Q',13:'K',14:'A'};
+const rk=c=>+c.slice(1),su=c=>c[0],isRed=c=>'HD'.includes(su(c));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const app=document.getElementById('app');
+let ws,SM=-1,db,uid,code='',seats=[],G=null,S=null,me=-1,name='',solo=false,view='table',lastGid=null,lastTL=null;
+try{name=localStorage.getItem('tt-name')||''}catch(e){}
+const cardHTML=(c,x='',st='')=>`<div class="card ${isRed(c)?'red':''} ${x}" data-c="${c}" style="${st}"><i>${RN[rk(c)]||rk(c)}</i><b>${SU[su(c)]}</b></div>`;
+const parse=h=>h?h.split(',').filter(Boolean):[];
+const sortHand=a=>a.sort((x,y)=>'SHDC'.indexOf(su(x))-'SHDC'.indexOf(su(y))||rk(y)-rk(x));
+const tr=G=>(G.trick||[]).map(s=>{const[p,c]=s.split('-');return{p:+p,c}});
+const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
+function play(c){if(G&&!G.over&&G.turn===me)send({t:'play',c})}
+const nm=i=>seats[i]?esc(seats[i].name):'Empty';
+const team=i=>'AB'[i%2];
+function statsHTML(){
+  const s=S||{matches:0,A:0,B:0,tA:0,tB:0,t:[0,0,0,0],w:[0,0,0,0],tw:[0,0,0,0],b:[0,0,0,0]};
+  const m=s.matches,pa=m?Math.round(s.A/m*100):0;
+  let h=`<div class="glass"><div class="big">${m}</div><div class="cap">Matches played</div><div class="bar"><span style="width:${m?pa:50}%"></span><span style="width:${m?100-pa:50}%"></span></div><div class="cap" style="display:flex;justify-content:space-between"><span>Team A ${s.A}</span><span>Team B ${s.B}</span></div></div><div class="g2">`;
+  for(const[t,w,tk,ids]of[['A',s.A,s.tA,[0,2]],['B',s.B,s.tB,[1,3]]])
+    h+=`<div class="glass team"><small>Team ${t}</small><div class="n">${w}</div><small>wins · ${tk} tricks<br>${m?Math.round(w/m*100):0}% win rate</small><div class="cap" style="margin-top:6px">${ids.map(nm).join(' &amp; ')}</div></div>`;
+  h+=`</div><div class="glass"><table><tr><th>Player</th><th>Tricks</th><th>Wins</th><th>Trump</th><th>Best</th></tr>`;
+  for(let i=0;i<4;i++)h+=`<tr><td><b>${nm(i)}</b><br><span class="cap" style="text-align:left">Team ${team(i)}</span></td><td>${s.t[i]+(G&&!G.over?G.tricks[i]:0)}</td><td>${s.w[i]}</td><td>${s.tw[i]}</td><td>${s.b[i]}</td></tr>`;
+  return h+`</table><div class="cap" style="margin-top:8px">Tricks · matches won · trump wins · best match</div></div>`;
+}
+function tabs(){return`<div class="tabs"><button class="${view==='table'?'on':''}" data-v="table">Table</button><button class="${view==='stats'?'on':''}" data-v="stats">Stats</button></div>`}
+function render(){
+  if(!code)return home();
+  me=SM;
+  const filled=seats.filter(Boolean).length,mp=S?S.matches:0;
+  let h=`<h1>Trump Tricks</h1><div class="sub">Room ${esc(code)} · Matches played ${mp}</div>`;
+  if(!G){
+    h+='<div class="seats">'+[0,1,2,3].map(i=>`<div class="glass seat ${i===me?'me':''}" style="animation-delay:${i*80}ms"><small>Seat ${i+1} · Team ${team(i)}</small>${seats[i]?esc(seats[i].name)+(i===me?' (you)':''):(me<0?`<button data-sit="${i}" style="margin-top:6px;padding:8px 14px">Sit here</button>`:'<span style="color:var(--mut)">Waiting…</span>')}</div>`).join('')+'</div>';
+    if(me<0)h+=`<div class="row"><input id="nm" placeholder="Your name" value="${esc(name)}"></div>`;
+    h+=`<div class="row"><button id="start" style="flex:1" ${filled<4||me<0?'disabled':''}>${filled<4?`Waiting for players (${filled}/4)`:'Deal cards & start'}</button></div>`;
+    if(mp)h+=statsHTML();
+    app.innerHTML=h;return;
+  }
+  h+=tabs();
+  if(view==='stats'){app.innerHTML=h+statsHTML();return}
+  const at=k=>(me+k)%4,pos=i=>(i-me+4)%4;
+  const trick=tr(G);
+  const fresh=G.gid!==lastGid;lastGid=G.gid;
+  const from=lastTL===null?trick.length:(trick.length>lastTL?lastTL:(trick.length<lastTL?0:trick.length));
+  lastTL=trick.length;
+  const chip=i=>`<div class="pl"><div class="chip ${G.turn===i&&!G.over?'turn':''}"><b>${nm(i)}</b>T${team(i)} · ${parse(G.hands[i]).length}</div></div>`;
+  const tbl=trick.map((t,k)=>`<div class="tc p${pos(t.p)}" style="${k<from?'animation:none':''}">${cardHTML(t.c,trick.length===4&&t.p===G.winner?'win':'')}</div>`).join('');
+  const lead=trick.length&&trick.length<4?su(trick[0].c):null;
+  const hand=parse(G.hands[me]||'');
+  const must=lead&&hand.some(c=>su(c)===lead);
+  const a=G.tricks[0]+G.tricks[2],b=G.tricks[1]+G.tricks[3];
+  h+=`<div class="top"><div class="badge"><div class="trump ${'HD'.includes(G.trump)?'red':''}">${SU[G.trump]}</div>Trump</div><div class="badge">Match ${G.over?mp:mp+1} · Seat ${me+1} · Team ${team(me)}</div></div>`;
+  h+=`<div class="board">${chip(at(2))}<div class="mid">${chip(at(1))}<div class="table">${tbl}</div>${chip(at(3))}</div></div>`;
+  let msg='';
+  if(G.over)msg='';
+  else if(trick.length===4)msg=`${nm(G.winner)} takes the trick${G.turn===me?' — lead next':''}`;
+  else if(G.turn===me)msg=must?`Your turn — follow ${SU[lead]}`:(lead?'Your turn — play any card':'Your turn — lead any card');
+  else msg=`Waiting for ${nm(G.turn)}…`;
+  h+=`<div class="msg">${msg}</div>`;
+  h+='<div class="hand">'+hand.map((c,i)=>{const ok=G.turn===me&&!G.over&&(!must||su(c)===lead);return cardHTML(c,(ok?'ok ':'no ')+(fresh?'deal':''),fresh?`animation-delay:${i*60}ms`:'')}).join('')+'</div>';
+  h+=`<div class="score"><div class="glass team ${me%2===0?'mine':''}"><small>Team A</small><div class="n">${a}</div></div><div class="glass team ${me%2===1?'mine':''}"><small>Team B</small><div class="n">${b}</div></div></div>`;
+  if(G.over)h+=`<div class="glass over"><h2>Team ${a>b?'A':'B'} wins ${Math.max(a,b)}–${Math.min(a,b)}</h2><button id="again">Deal next match</button></div>`;
+  app.innerHTML=h;
+}
+function home(){
+  app.innerHTML=`<h1>Trump Tricks</h1><div class="sub">4 players · 2 teams · 13 cards each · random trump</div>
+  <div class="glass"><div class="row"><input id="nm" placeholder="Your name" value="${esc(name)}"></div>
+  <div class="row"><button id="new" style="flex:1">Create room</button></div>
+  <div class="row"><input id="rc" placeholder="Room code" maxlength="8"><button class="ghost" id="join">Join</button></div></div>`;
+}
+function enter(c){location.hash=c;location.reload()}
+function getName(){const v=(document.getElementById('nm')?.value||'').trim().slice(0,14)||'Player';name=v;try{localStorage.setItem('tt-name',v)}catch(e){}return v}
+app.addEventListener('click',async e=>{
+  const t=e.target.closest('button,.card');if(!t)return;
+  if(t.dataset.v){view=t.dataset.v;render()}
+  else if(t.id==='new'){getName();enter(Math.random().toString(36).slice(2,6).toUpperCase())}
+  else if(t.id==='join'){getName();const v=document.getElementById('rc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(v)enter(v)}
+  else if(t.dataset.sit!==undefined){const i=+t.dataset.sit;if(seats[i]||me>=0)return;send({t:'sit',seat:i,name:getName()})}
+  else if(t.id==='start'||t.id==='again'){view='table';send({t:'start'})}
+  else if(t.classList.contains('card')&&t.closest('.hand'))play(t.dataset.c);
+});
+(()=>{
+  code=location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!code)return home();
+  let pid;try{pid=sessionStorage.getItem('tt-id');if(!pid){pid=Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem('tt-id',pid)}}catch(e){pid=Math.random().toString(36).slice(2)}
+  const connect=()=>{
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+    ws.onopen=()=>send({t:'join',room:code,pid});
+    ws.onmessage=e=>{const d=JSON.parse(e.data);seats=d.seats;SM=d.me;G=d.G;S=d.S;render()};
+    ws.onclose=()=>setTimeout(connect,1500);
+  };
+  render();connect();
+})();
+</script></body></html>
