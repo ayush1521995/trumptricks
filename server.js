@@ -16,14 +16,16 @@ function winner(trick,trump){
   return best;
 }
 const rooms={};
-const room=c=>rooms[c]||(rooms[c]={seats:[null,null,null,null],G:null,S:{matches:0,A:0,B:0,tA:0,tB:0,t:[0,0,0,0],w:[0,0,0,0],tw:[0,0,0,0],b:[0,0,0,0]}});
+const room=c=>rooms[c]||(rooms[c]={t:Date.now(),seats:[null,null,null,null],G:null,S:{matches:0,A:0,B:0,tA:0,tB:0,t:[0,0,0,0],w:[0,0,0,0],tw:[0,0,0,0],b:[0,0,0,0]}});
+const isOn=(c,id)=>{for(const w of wss.clients)if(w.room===c&&w.pid===id&&w.readyState===1)return true;return false};
 function push(c){
-  const R=rooms[c];
+  const R=rooms[c];if(!R)return;
+  const online=R.seats.map(s=>s?isOn(c,s.id):null);
   for(const ws of wss.clients){
     if(ws.room!==c||ws.readyState!==1)continue;
     const me=R.seats.findIndex(s=>s&&s.id===ws.pid);
     const G=R.G&&{...R.G,hands:R.G.hands.map((h,i)=>i===me?h:parse(h).map(()=>'X').join(','))};
-    ws.send(JSON.stringify({seats:R.seats.map(s=>s&&{name:s.name}),me,G,S:R.S}));
+    ws.send(JSON.stringify({seats:R.seats.map(s=>s&&{name:s.name}),online,me,G,S:R.S}));
   }
 }
 function play(R,me,c){
@@ -36,7 +38,8 @@ function play(R,me,c){
   const n={...G,hands:hands.map(h=>h.join(',')),trick:trick.map(t=>t.p+'-'+t.c)};
   if(trick.length===4){
     const wt=winner(trick,G.trump),w=wt.p;n.turn=w;n.winner=w;
-    n.tricks=[...G.tricks];n.tricks[w]++;n.tw=[...G.tw];
+    n.tricks=[...G.tricks];n.tw=[...G.tw];
+    n.tricks[w]++;
     if(su(wt.c)===G.trump&&su(trick[0].c)!==G.trump)n.tw[w]++;
     if(hands.every(h=>!h.length)){
       n.over=true;const s=R.S,a=n.tricks[0]+n.tricks[2],b=n.tricks[1]+n.tricks[3];
@@ -47,14 +50,25 @@ function play(R,me,c){
   R.G=n;
 }
 wss.on('connection',ws=>{
+  ws.isAlive=true;ws.on('pong',()=>{ws.isAlive=true});
   ws.on('message',raw=>{
     let m;try{m=JSON.parse(raw)}catch(e){return}
-    if(m.t==='join'){ws.room=String(m.room||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);ws.pid=String(m.pid||'').slice(0,40);if(!ws.room)return;room(ws.room);return push(ws.room)}
-    if(!ws.room)return;const R=room(ws.room),me=R.seats.findIndex(s=>s&&s.id===ws.pid);
-    if(m.t==='sit'){const i=+m.seat;if(me<0&&i>=0&&i<4&&!R.seats[i])R.seats[i]={id:ws.pid,name:String(m.name||'Player').slice(0,14)}}
+    if(m.t==='join'){
+      ws.room=String(m.room||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);ws.pid=String(m.pid||'').slice(0,40);
+      if(!ws.room)return;room(ws.room);return push(ws.room);
+    }
+    if(!ws.room)return;const c=ws.room,R=room(c),me=R.seats.findIndex(s=>s&&s.id===ws.pid);R.t=Date.now();
+    const nm=String(m.name||'Player').slice(0,14),i=+m.seat;
+    if(m.t==='sit'){if(me<0&&i>=0&&i<4&&!R.seats[i])R.seats[i]={id:ws.pid,name:nm}}
+    else if(m.t==='take'){if(me<0&&i>=0&&i<4&&R.seats[i]&&!isOn(c,R.seats[i].id))R.seats[i]={id:ws.pid,name:nm==='Player'?R.seats[i].name:nm}}
+    else if(m.t==='leave'){if(me>=0&&(!R.G||R.G.over)){R.seats[me]=null;if(R.G)R.G=null}}
+    else if(m.t==='end'){if(me>=0){R.G=null;R.seats=R.seats.map(s=>s&&isOn(c,s.id)?s:null)}}
     else if(m.t==='start'){if(me>=0&&R.seats.every(Boolean)&&(!R.G||R.G.over))R.G=deal()}
     else if(m.t==='play'&&me>=0)play(R,me,String(m.c));
-    push(ws.room);
+    push(c);
   });
+  ws.on('close',()=>{if(ws.room)push(ws.room)});
 });
+setInterval(()=>{for(const w of wss.clients){if(!w.isAlive){w.terminate();continue}w.isAlive=false;w.ping()}},25000);
+setInterval(()=>{for(const c in rooms){const live=[...wss.clients].some(w=>w.room===c);if(!live&&Date.now()-rooms[c].t>6*3600e3)delete rooms[c]}},600000);
 srv.listen(process.env.PORT||3000,()=>console.log('Trump Tricks running'));
