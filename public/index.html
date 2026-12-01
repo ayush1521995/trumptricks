@@ -84,7 +84,7 @@ const SU={S:'♠',H:'♥',D:'♦',C:'♣'},RN={11:'J',12:'Q',13:'K',14:'A'};
 const rk=c=>+c.slice(1),su=c=>c[0],isRed=c=>'HD'.includes(su(c));
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const app=document.getElementById('app');
-let ws,SM=-1,db,uid,code='',seats=[],G=null,S=null,me=-1,name='',solo=false,view='table',lastGid=null,lastTL=null;
+let ON=[],ws,SM=-1,db,uid,code='',seats=[],G=null,S=null,me=-1,name='',solo=false,view='table',lastGid=null,lastTL=null;
 try{name=localStorage.getItem('tt-name')||''}catch(e){}
 const cardHTML=(c,x='',st='')=>`<div class="card ${isRed(c)?'red':''} ${x}" data-c="${c}" style="${st}"><i>${RN[rk(c)]||rk(c)}</i><b>${SU[su(c)]}</b></div>`;
 const parse=h=>h?h.split(',').filter(Boolean):[];
@@ -111,35 +111,44 @@ function render(){
   const filled=seats.filter(Boolean).length,mp=S?S.matches:0;
   let h=`<h1>Trump Tricks</h1><div class="sub">Room ${esc(code)} · Matches played ${mp}</div>`;
   if(!G){
-    h+='<div class="seats">'+[0,1,2,3].map(i=>`<div class="glass seat ${i===me?'me':''}" style="animation-delay:${i*80}ms"><small>Seat ${i+1} · Team ${team(i)}</small>${seats[i]?esc(seats[i].name)+(i===me?' (you)':''):(me<0?`<button data-sit="${i}" style="margin-top:6px;padding:8px 14px">Sit here</button>`:'<span style="color:var(--mut)">Waiting…</span>')}</div>`).join('')+'</div>';
+    h+='<div class="seats">'+[0,1,2,3].map(i=>`<div class="glass seat ${i===me?'me':''}" style="animation-delay:${i*80}ms"><small>Seat ${i+1} · Team ${team(i)}</small>${seats[i]?esc(seats[i].name)+(i===me?' (you)':'')+(ON[i]===false?' <span style="color:var(--mut)">· offline</span>':''):(me<0?`<button data-sit="${i}" style="margin-top:6px;padding:8px 14px">Sit here</button>`:'<span style="color:var(--mut)">Waiting…</span>')}${me<0&&seats[i]&&ON[i]===false?`<button data-take="${i}" style="margin-top:6px;padding:8px 14px">Take over</button>`:''}</div>`).join('')+'</div>';
     if(me<0)h+=`<div class="row"><input id="nm" placeholder="Your name" value="${esc(name)}"></div>`;
     h+=`<div class="row"><button id="start" style="flex:1" ${filled<4||me<0?'disabled':''}>${filled<4?`Waiting for players (${filled}/4)`:'Deal cards & start'}</button></div>`;
+    if(me>=0)h+='<div class="row"><button class="ghost" id="leave" style="flex:1">Leave seat</button></div>';
+    if(me<0&&filled===4)h+='<div class="sub">Room is full — you are watching. Take over a seat if a player is offline.</div>';
     if(mp)h+=statsHTML();
     app.innerHTML=h;return;
   }
   h+=tabs();
   if(view==='stats'){app.innerHTML=h+statsHTML();return}
-  const at=k=>(me+k)%4,pos=i=>(i-me+4)%4;
+  const vm=me<0?0:me,at=k=>(vm+k)%4,pos=i=>(i-vm+4)%4;
   const trick=tr(G);
   const fresh=G.gid!==lastGid;lastGid=G.gid;
   const from=lastTL===null?trick.length:(trick.length>lastTL?lastTL:(trick.length<lastTL?0:trick.length));
   lastTL=trick.length;
-  const chip=i=>`<div class="pl"><div class="chip ${G.turn===i&&!G.over?'turn':''}"><b>${nm(i)}</b>T${team(i)} · ${parse(G.hands[i]).length}</div></div>`;
+  const chip=i=>`<div class="pl"><div class="chip ${G.turn===i&&!G.over?'turn':''}" style="${ON[i]===false?'opacity:.5':''}"><b>${nm(i)}</b>T${team(i)} · ${parse(G.hands[i]).length}${ON[i]===false?' · offline':''}</div></div>`;
   const tbl=trick.map((t,k)=>`<div class="tc p${pos(t.p)}" style="${k<from?'animation:none':''}">${cardHTML(t.c,trick.length===4&&t.p===G.winner?'win':'')}</div>`).join('');
   const lead=trick.length&&trick.length<4?su(trick[0].c):null;
   const hand=parse(G.hands[me]||'');
   const must=lead&&hand.some(c=>su(c)===lead);
   const a=G.tricks[0]+G.tricks[2],b=G.tricks[1]+G.tricks[3];
-  h+=`<div class="top"><div class="badge"><div class="trump ${'HD'.includes(G.trump)?'red':''}">${SU[G.trump]}</div>Trump</div><div class="badge">Match ${G.over?mp:mp+1} · Seat ${me+1} · Team ${team(me)}</div></div>`;
+  h+=`<div class="top"><div class="badge"><div class="trump ${'HD'.includes(G.trump)?'red':''}">${SU[G.trump]}</div>Trump</div><div class="badge">Match ${G.over?mp:mp+1} · ${me<0?'Watching':`Seat ${me+1} · Team ${team(me)}`}</div></div>`;
   h+=`<div class="board">${chip(at(2))}<div class="mid">${chip(at(1))}<div class="table">${tbl}</div>${chip(at(3))}</div></div>`;
   let msg='';
   if(G.over)msg='';
   else if(trick.length===4)msg=`${nm(G.winner)} takes the trick${G.turn===me?' — lead next':''}`;
   else if(G.turn===me)msg=must?`Your turn — follow ${SU[lead]}`:(lead?'Your turn — play any card':'Your turn — lead any card');
   else msg=`Waiting for ${nm(G.turn)}…`;
+  const offs=[0,1,2,3].filter(i=>seats[i]&&ON[i]===false);
+  if(!G.over&&offs.length)msg=`Waiting for ${offs.map(nm).join(', ')} to reconnect…`;
+  else if(me<0&&!G.over)msg='You are watching this game';
   h+=`<div class="msg">${msg}</div>`;
   h+='<div class="hand">'+hand.map((c,i)=>{const ok=G.turn===me&&!G.over&&(!must||su(c)===lead);return cardHTML(c,(ok?'ok ':'no ')+(fresh?'deal':''),fresh?`animation-delay:${i*60}ms`:'')}).join('')+'</div>';
   h+=`<div class="score"><div class="glass team ${me%2===0?'mine':''}"><small>Team A</small><div class="n">${a}</div></div><div class="glass team ${me%2===1?'mine':''}"><small>Team B</small><div class="n">${b}</div></div></div>`;
+  let act='';
+  if(me<0&&offs.length)act+=`<input id="nm" placeholder="Your name" value="${esc(name)}" style="width:100%;margin-top:12px">`+offs.map(i=>`<button data-take="${i}" style="width:100%;margin-top:8px">Take over seat ${i+1} (${nm(i)})</button>`).join('');
+  if(me>=0)act+='<button class="ghost" id="end" style="width:100%;margin-top:12px">End game</button>';
+  h+=act;
   if(G.over)h+=`<div class="glass over"><h2>Team ${a>b?'A':'B'} wins ${Math.max(a,b)}–${Math.min(a,b)}</h2><button id="again">Deal next match</button></div>`;
   app.innerHTML=h;
 }
@@ -150,13 +159,16 @@ function home(){
   <div class="row"><input id="rc" placeholder="Room code" maxlength="8"><button class="ghost" id="join">Join</button></div></div>`;
 }
 function enter(c){location.hash=c;location.reload()}
-function getName(){const v=(document.getElementById('nm')?.value||'').trim().slice(0,14)||'Player';name=v;try{localStorage.setItem('tt-name',v)}catch(e){}return v}
+function getName(){const v=(document.getElementById('nm')?.value||'').trim().slice(0,14)||name||'Player';name=v;try{localStorage.setItem('tt-name',v)}catch(e){}return v}
 app.addEventListener('click',async e=>{
   const t=e.target.closest('button,.card');if(!t)return;
   if(t.dataset.v){view=t.dataset.v;render()}
   else if(t.id==='new'){getName();enter(Math.random().toString(36).slice(2,6).toUpperCase())}
   else if(t.id==='join'){getName();const v=document.getElementById('rc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(v)enter(v)}
   else if(t.dataset.sit!==undefined){const i=+t.dataset.sit;if(seats[i]||me>=0)return;send({t:'sit',seat:i,name:getName()})}
+  else if(t.id==='leave')send({t:'leave'});
+  else if(t.id==='end'){if(confirm('End this game for everyone? Stats are kept.'))send({t:'end'})}
+  else if(t.dataset.take!==undefined)send({t:'take',seat:+t.dataset.take,name:getName()});
   else if(t.id==='start'||t.id==='again'){view='table';send({t:'start'})}
   else if(t.classList.contains('card')&&t.closest('.hand'))play(t.dataset.c);
 });
@@ -167,7 +179,7 @@ app.addEventListener('click',async e=>{
   const connect=()=>{
     ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
     ws.onopen=()=>send({t:'join',room:code,pid});
-    ws.onmessage=e=>{const d=JSON.parse(e.data);seats=d.seats;SM=d.me;G=d.G;S=d.S;render()};
+    ws.onmessage=e=>{const d=JSON.parse(e.data);seats=d.seats;ON=d.online||[];SM=d.me;G=d.G;S=d.S;render()};
     ws.onclose=()=>setTimeout(connect,1500);
   };
   render();connect();
